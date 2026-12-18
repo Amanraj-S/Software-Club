@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Terminal, Calendar, Clock, MapPin, Award, CheckCircle2, ArrowRight, Shield, BookOpen, Sparkles, Lock, CheckCircle } from 'lucide-react';
 import { apiGetPublicConfig } from '../services/api';
 
-export default function HomePage({ onStartChallenge, onOpenAdmin }) {
+export default function HomePage({ onStartChallenge, onStartRound2, onOpenAdmin }) {
   const [showInstructionsModal, setShowInstructionsModal] = useState(false);
   const [round1Enabled, setRound1Enabled] = useState(true);
 
@@ -171,7 +171,18 @@ export default function HomePage({ onStartChallenge, onOpenAdmin }) {
           </div>
 
           {/* Round 2 Card */}
-          <div className="glass-panel-interactive rounded-3xl p-6 sm:p-8 border border-amber-400/80 flex flex-col justify-between">
+          <div
+            onClick={onStartRound2}
+            role="button"
+            tabIndex={0}
+            onKeyDown={(e) => {
+              if ((e.key === 'Enter' || e.key === ' ') && onStartRound2) {
+                e.preventDefault();
+                onStartRound2();
+              }
+            }}
+            className="glass-panel-interactive rounded-3xl p-6 sm:p-8 border border-amber-400/80 flex flex-col justify-between cursor-pointer hover:border-amber-500 transition-all"
+          >
             <div>
               <div className="flex justify-between items-start">
                 <span className="rounded-xl bg-amber-500/10 border border-amber-400/40 px-3 py-1 font-mono text-xs font-black text-amber-800">
@@ -179,25 +190,39 @@ export default function HomePage({ onStartChallenge, onOpenAdmin }) {
                 </span>
                 <span className="text-xs font-mono font-bold text-slate-500">60 MINUTES (1 HOUR)</span>
               </div>
-              <h3 className="mt-4 text-xl font-black text-slate-900">Python Coding Challenge</h3>
+              <h3 className="mt-4 text-xl font-black text-slate-900">Coding Challenge</h3>
               <p className="mt-2 text-xs text-slate-600 leading-relaxed font-medium">
-                An advanced hands-on coding assessment featuring 5 Python programming problems executed directly inside the Monaco-powered sandboxed IDE.
+                An advanced hands-on coding assessment featuring 5 algorithmic programming problems executed directly inside the Monaco-powered multi-language sandboxed IDE.
               </p>
 
               <div className="mt-6 space-y-2 text-xs font-mono font-bold text-amber-900">
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="h-4 w-4 text-amber-600" />
-                  <span>5 Algorithmic Python Problems</span>
+                  <span>5 Algorithmic Coding Problems</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="h-4 w-4 text-amber-600" />
-                  <span>1 Hour (60 Minutes) Duration</span>
+                  <span>Python, JavaScript, Java, C & C++ Compilers</span>
                 </div>
                 <div className="flex items-center gap-2">
                   <CheckCircle2 className="h-4 w-4 text-amber-600" />
                   <span>Automated Public & Hidden Test Cases</span>
                 </div>
               </div>
+            </div>
+
+            <div className="mt-6 pt-4 border-t border-amber-200/70">
+              <button
+                type="button"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  if (onStartRound2) onStartRound2();
+                }}
+                className="btn-cyber-primary w-full rounded-xl py-3 text-xs font-black uppercase tracking-wider flex items-center justify-center gap-2 shadow-md"
+              >
+                <span>[ START ROUND 2 CODING ]</span>
+                <ArrowRight className="h-4 w-4" />
+              </button>
             </div>
           </div>
         </div>

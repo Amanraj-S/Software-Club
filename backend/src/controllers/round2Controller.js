@@ -1,8 +1,8 @@
 import { Student } from '../models/Student.js';
 import { Round2Submission } from '../models/Round2Submission.js';
 import { CodingSubmission } from '../models/CodingSubmission.js';
-import { getStudentRound2Problems, ROUND2_PROBLEMS_BACKEND } from '../data/questions/round2ProblemsBackend.js';
-import { executePythonCode } from '../services/pythonExecutionService.js';
+import { getStudentRound2Problems, ROUND2_PROBLEMS_BACKEND, SUPPORTED_LANGUAGES } from '../data/questions/round2ProblemsBackend.js';
+import { executeCode } from '../services/codeExecutionService.js';
 import { calculateCodingQuestionScore } from '../services/scoringService.js';
 
 export const getRound2Access = async (req, res) => {
@@ -24,12 +24,26 @@ export const getRound2Access = async (req, res) => {
 export const startRound2 = async (req, res) => {
   try {
     const student = req.student;
+    const { directStart } = req.body || {};
 
-    if (student.round2Access !== 'GRANTED') {
+    if (student.round2Access === 'REVOKED') {
       return res.status(403).json({
         success: false,
-        message: 'Round 2 access has not been granted by the administrator.'
+        message: 'Round 2 access has been revoked by the administrator.'
       });
+    }
+
+    if (student.round2Access !== 'GRANTED') {
+      if (directStart) {
+        student.round2Access = 'GRANTED';
+        student.round2AccessGrantedAt = new Date();
+        student.round2AccessGrantedBy = 'DIRECT_ROUND2_START';
+      } else {
+        return res.status(403).json({
+          success: false,
+          message: 'Round 2 access has not been granted by the administrator.'
+        });
+      }
     }
 
     if (student.round2Status === 'COMPLETED') {
@@ -42,12 +56,14 @@ export const startRound2 = async (req, res) => {
     if (student.round2Status === 'NOT_STARTED') {
       student.round2Status = 'IN_PROGRESS';
       student.round2StartedAt = new Date();
-      await student.save();
     }
+    await student.save();
 
     return res.status(200).json({
       success: true,
       message: 'Round 2 coding challenge started.',
+      accessState: student.round2Access,
+      statusState: student.round2Status,
       round2StartedAt: student.round2StartedAt,
       durationMinutes: 60
     });
@@ -69,7 +85,8 @@ export const getRound2Questions = async (req, res) => {
     const questions = getStudentRound2Problems();
     return res.status(200).json({
       success: true,
-      questions
+      questions,
+      supportedLanguages: SUPPORTED_LANGUAGES
     });
   } catch (error) {
     return res.status(500).json({ success: false, message: 'Failed to load coding problems.' });
@@ -100,9 +117,9 @@ export const submitRound2 = async (req, res) => {
       const existingSub = savedSubmissions.find(s => s.questionId === problem.id);
 
       if (existingSub && existingSub.code) {
-        // Evaluate against ALL test cases (public + hidden)
+        // Evaluate against ALL test cases (public + hidden) using student's selected language
         const allTestCases = [...problem.publicTestCases, ...problem.hiddenTestCases];
-        const evalResult = await executePythonCode(existingSub.code, problem, allTestCases);
+        const evalResult = await executeCode(existingSub.code, problem, allTestCases, existingSub.language || 'python');
 
         const qScore = calculateCodingQuestionScore(problem.id, evalResult.passedCount, evalResult.totalCount);
         totalRound2Score += qScore;

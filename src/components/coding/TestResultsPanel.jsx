@@ -11,7 +11,7 @@ export default function TestResultsPanel({
       <div className="glass-panel rounded-2xl p-5 border border-amber-300 text-center flex flex-col items-center justify-center min-h-[160px] bg-white/90">
         <div className="h-8 w-8 animate-spin rounded-full border-2 border-amber-500 border-t-transparent" />
         <p className="mt-3 text-xs font-mono font-bold text-amber-900">
-          Running Python Execution Sandbox...
+          Compiling & Running Test Cases...
         </p>
       </div>
     );
@@ -67,7 +67,7 @@ export default function TestResultsPanel({
         <div className="rounded-xl border border-red-300 bg-red-50 p-3 text-xs font-mono text-red-900">
           <div className="flex items-center gap-1.5 font-bold text-red-700 mb-1">
             <AlertOctagon className="h-4 w-4" />
-            <span>Python Execution Error</span>
+            <span>Compiler / Execution Error</span>
           </div>
           <pre className="whitespace-pre-wrap overflow-x-auto text-[11px] leading-relaxed font-bold">{error}</pre>
         </div>
@@ -106,14 +106,18 @@ export default function TestResultsPanel({
                 </div>
 
                 {!tc.isHidden && (
-                  <div className="mt-2 grid grid-cols-2 gap-2 text-[11px] pt-2 border-t border-slate-200">
+                  <div className="mt-2 grid grid-cols-1 sm:grid-cols-3 gap-2 text-[11px] pt-2 border-t border-slate-200">
+                    <div>
+                      <span className="text-slate-500 block font-sans">Input:</span>
+                      <span className="text-slate-800 font-mono font-bold block truncate" title={tc.input}>{tc.input}</span>
+                    </div>
                     <div>
                       <span className="text-slate-500 block font-sans">Actual Output:</span>
-                      <span className="text-amber-900 font-mono font-bold block truncate">{tc.actual || '""'}</span>
+                      <span className="text-amber-900 font-mono font-bold block truncate" title={tc.actual || '""'}>{tc.actual || '""'}</span>
                     </div>
                     <div>
                       <span className="text-slate-500 block font-sans">Expected Output:</span>
-                      <span className="text-emerald-800 font-mono font-bold block truncate">{tc.expected}</span>
+                      <span className="text-emerald-800 font-mono font-bold block truncate" title={tc.expected}>{tc.expected}</span>
                     </div>
                   </div>
                 )}

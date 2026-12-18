@@ -53,9 +53,9 @@ export default function ExamPreStartModal({
 
   const defaultRound2Rules = [
     "Strict Fullscreen Mode & Security Integrity Monitoring are active (Max 5 violations allowed).",
-    "Total Challenges: 5 Algorithmic Python Problems.",
+    "Total Challenges: 5 Algorithmic Coding Problems.",
     "Duration: 60 Minutes (1 Hour).",
-    "Write and execute code directly in the sandboxed Monaco Python IDE.",
+    "Write and execute code in Python, JavaScript, Java, C, or C++ directly in the sandboxed Monaco IDE.",
     "Code will be tested against both Public test cases and Hidden evaluation test cases.",
     "Draft code is auto-saved continuously as you type.",
     "Final submission must be completed before the 60-minute timer expires."

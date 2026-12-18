@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { User, CreditCard, Building2, GraduationCap, ArrowRight, AlertCircle, Loader2, LogIn, UserPlus } from 'lucide-react';
 import { apiRegisterStudent, apiLoginStudent } from '../services/api';
 
-export default function RegistrationPage({ onStartRound1 }) {
+export default function RegistrationPage({ onStartRound1, targetRound = 'ROUND1' }) {
   const [activeTab, setActiveTab] = useState('REGISTER'); // 'REGISTER' or 'LOGIN'
   
   // Register Form State
@@ -232,7 +232,7 @@ export default function RegistrationPage({ onStartRound1 }) {
                   </>
                 ) : (
                   <>
-                    <span>[ START ROUND 1 ]</span>
+                    <span>{targetRound === 'ROUND2' ? '[ START ROUND 2 ]' : '[ START ROUND 1 ]'}</span>
                     <ArrowRight className="h-4 w-4" />
                   </>
                 )}

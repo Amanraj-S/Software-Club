@@ -58,13 +58,14 @@ export const apiSubmitRound1 = (answers) => fetchAPI('/round1/submit', { method:
 
 // Round 2 APIs
 export const apiGetRound2Access = () => fetchAPI('/round2/access');
-export const apiStartRound2 = () => fetchAPI('/round2/start', { method: 'POST' });
+export const apiStartRound2 = (directStart = false) => fetchAPI('/round2/start', { method: 'POST', body: JSON.stringify({ directStart }) });
 export const apiGetRound2Questions = () => fetchAPI('/round2/questions');
 export const apiSubmitRound2 = () => fetchAPI('/round2/submit', { method: 'POST' });
 
 // Coding APIs
-export const apiRunPythonCode = (questionId, code) => fetchAPI('/coding/run', { method: 'POST', body: JSON.stringify({ questionId, code }) });
-export const apiSaveDraftCode = (questionId, code) => fetchAPI('/coding/save', { method: 'POST', body: JSON.stringify({ questionId, code }) });
+export const apiRunCode = (questionId, code, language = 'python') => fetchAPI('/coding/run', { method: 'POST', body: JSON.stringify({ questionId, code, language }) });
+export const apiRunPythonCode = apiRunCode;
+export const apiSaveDraftCode = (questionId, code, language = 'python') => fetchAPI('/coding/save', { method: 'POST', body: JSON.stringify({ questionId, code, language }) });
 export const apiGetSavedSubmissions = () => fetchAPI('/coding/submissions');
 
 // Exam Security API

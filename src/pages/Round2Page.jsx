@@ -11,7 +11,7 @@ import {
   apiGetRound2Access,
   apiStartRound2,
   apiGetRound2Questions,
-  apiRunPythonCode,
+  apiRunCode,
   apiSaveDraftCode,
   apiGetSavedSubmissions,
   apiSubmitRound2,
@@ -30,7 +30,15 @@ import {
   Code2
 } from 'lucide-react';
 
-export default function Round2Page({ studentSession, onBackHome }) {
+const DEFAULT_LANGUAGES = [
+  { id: 'python', label: 'Python 3', monacoLang: 'python' },
+  { id: 'javascript', label: 'JavaScript (Node.js)', monacoLang: 'javascript' },
+  { id: 'java', label: 'Java (JDK 21)', monacoLang: 'java' },
+  { id: 'cpp', label: 'C++ (GCC)', monacoLang: 'cpp' },
+  { id: 'c', label: 'C (GCC)', monacoLang: 'c' }
+];
+
+export default function Round2Page({ studentSession, directStart = false, onDirectStartHandled, onBackHome }) {
   // Access and Exam States
   const [accessState, setAccessState] = useState('LOCKED'); // LOCKED, GRANTED, REVOKED
   const [statusState, setStatusState] = useState('NOT_STARTED'); // NOT_STARTED, IN_PROGRESS, COMPLETED
@@ -40,7 +48,10 @@ export default function Round2Page({ studentSession, onBackHome }) {
 
   // Coding state
   const [problems, setProblems] = useState([]);
+  const [languages, setLanguages] = useState(DEFAULT_LANGUAGES);
   const [currentProblemId, setCurrentProblemId] = useState(1);
+  const [selectedLanguages, setSelectedLanguages] = useState({});
+  const [codeByProblemAndLang, setCodeByProblemAndLang] = useState({});
   const [codeSubmissions, setCodeSubmissions] = useState({});
   const [testResults, setTestResults] = useState({});
   const [solvedStatus, setSolvedStatus] = useState({});
@@ -66,6 +77,17 @@ export default function Round2Page({ studentSession, onBackHome }) {
         setInitialTimeRemaining(remainingSec);
       }
 
+      if (res.statusState === 'COMPLETED') {
+        setLoading(false);
+        return;
+      }
+
+      if (directStart && res.accessState !== 'REVOKED') {
+        if (onDirectStartHandled) onDirectStartHandled();
+        await handleStartExam(true);
+        return;
+      }
+
       if (res.accessState === 'GRANTED' && (res.statusState === 'IN_PROGRESS' || res.statusState === 'COMPLETED')) {
         await loadCodingData();
       } else {
@@ -83,21 +105,44 @@ export default function Round2Page({ studentSession, onBackHome }) {
       const qRes = await apiGetRound2Questions();
       const problemList = qRes.questions || [];
       setProblems(problemList);
+      if (qRes.supportedLanguages && qRes.supportedLanguages.length > 0) {
+        setLanguages(qRes.supportedLanguages);
+      }
 
       // Load draft saved code
       const subRes = await apiGetSavedSubmissions();
       const savedMap = subRes.submissions || {};
 
       const initialCode = {};
+      const initialLangs = {};
+      const initialByLang = {};
+      const initialSolved = {};
+
       problemList.forEach((p) => {
-        if (savedMap[p.id] && savedMap[p.id].code) {
-          initialCode[p.id] = savedMap[p.id].code;
-        } else {
-          initialCode[p.id] = p.starterCode;
+        const saved = savedMap[p.id];
+        const activeLang = saved?.language || 'python';
+        const starterMap = p.starterCodeByLanguage || { python: p.starterCode };
+        const mergedByLang = {
+          ...starterMap,
+          ...(saved?.codeByLanguage || {})
+        };
+        if (saved?.code && !mergedByLang[activeLang]) {
+          mergedByLang[activeLang] = saved.code;
+        }
+
+        initialLangs[p.id] = activeLang;
+        initialByLang[p.id] = mergedByLang;
+        initialCode[p.id] = saved?.code || mergedByLang[activeLang] || p.starterCode;
+
+        if (saved?.testCasesTotal > 0 && saved?.testCasesPassed === saved?.testCasesTotal) {
+          initialSolved[p.id] = true;
         }
       });
 
+      setSelectedLanguages(initialLangs);
+      setCodeByProblemAndLang(initialByLang);
       setCodeSubmissions(initialCode);
+      setSolvedStatus(initialSolved);
       if (problemList.length > 0 && !currentProblemId) {
         setCurrentProblemId(problemList[0].id);
       }
@@ -148,16 +193,17 @@ export default function Round2Page({ studentSession, onBackHome }) {
   }, [statusState, accessState, showConfirmSubmit]);
 
   // Handle Start Round 2
-  const handleStartExam = async () => {
+  const handleStartExam = async (isDirectStart = false) => {
     try {
       setLoading(true);
-      const startRes = await apiStartRound2();
+      const startRes = await apiStartRound2(isDirectStart);
       if (startRes.round2StartedAt) {
         const startedMs = new Date(startRes.round2StartedAt).getTime();
         const elapsedSec = Math.floor((Date.now() - startedMs) / 1000);
-        const remainingSec = Math.max(0, (startRes.durationMinutes || 90) * 60 - elapsedSec);
+        const remainingSec = Math.max(0, (startRes.durationMinutes || 60) * 60 - elapsedSec);
         setInitialTimeRemaining(remainingSec);
       }
+      setAccessState(startRes.accessState || 'GRANTED');
       setStatusState('IN_PROGRESS');
       await loadCodingData();
     } catch (err) {
@@ -167,37 +213,76 @@ export default function Round2Page({ studentSession, onBackHome }) {
   };
 
   const currentProblem = problems.find((p) => p.id === currentProblemId) || problems[0];
-  const currentCode = (currentProblem && codeSubmissions[currentProblem.id]) || (currentProblem?.starterCode || '');
+  const currentLanguage = (currentProblem && selectedLanguages[currentProblem.id]) || 'python';
+  const currentCode =
+    (currentProblem && codeSubmissions[currentProblem.id]) ??
+    (currentProblem?.starterCodeByLanguage?.[currentLanguage] || currentProblem?.starterCode || '');
+
+  const handleChangeLanguage = (newLang) => {
+    if (!currentProblem) return;
+    const problemId = currentProblem.id;
+    const savedForLang = codeByProblemAndLang[problemId]?.[newLang];
+    const templateForLang =
+      currentProblem.starterCodeByLanguage?.[newLang] || currentProblem.starterCode || '';
+    const nextCode = savedForLang !== undefined ? savedForLang : templateForLang;
+
+    setSelectedLanguages((prev) => ({ ...prev, [problemId]: newLang }));
+    setCodeByProblemAndLang((prev) => ({
+      ...prev,
+      [problemId]: {
+        ...(prev[problemId] || {}),
+        [currentLanguage]: currentCode,
+        [newLang]: nextCode
+      }
+    }));
+    setCodeSubmissions((prev) => ({ ...prev, [problemId]: nextCode }));
+    apiSaveDraftCode(problemId, nextCode, newLang).catch(() => {});
+  };
 
   const handleChangeCode = (newCode) => {
     if (!currentProblem) return;
+    const problemId = currentProblem.id;
     setCodeSubmissions((prev) => ({
       ...prev,
-      [currentProblem.id]: newCode
+      [problemId]: newCode
+    }));
+    setCodeByProblemAndLang((prev) => ({
+      ...prev,
+      [problemId]: {
+        ...(prev[problemId] || {}),
+        [currentLanguage]: newCode
+      }
     }));
 
     // Auto-save draft code to backend asynchronously
-    apiSaveDraftCode(currentProblem.id, newCode).catch(() => {});
+    apiSaveDraftCode(problemId, newCode, currentLanguage).catch(() => {});
   };
 
   const handleResetCode = () => {
     if (!currentProblem) return;
     if (window.confirm('Reset code to initial starter template?')) {
-      const reset = currentProblem.starterCode;
+      const reset = currentProblem.starterCodeByLanguage?.[currentLanguage] || currentProblem.starterCode;
       setCodeSubmissions((prev) => ({
         ...prev,
         [currentProblem.id]: reset
       }));
-      apiSaveDraftCode(currentProblem.id, reset).catch(() => {});
+      setCodeByProblemAndLang((prev) => ({
+        ...prev,
+        [currentProblem.id]: {
+          ...(prev[currentProblem.id] || {}),
+          [currentLanguage]: reset
+        }
+      }));
+      apiSaveDraftCode(currentProblem.id, reset, currentLanguage).catch(() => {});
     }
   };
 
-  // Run against Public Test Cases using backend python execution service
+  // Run against Public Test Cases using backend multi-language execution service
   const handleRunCode = async () => {
     if (!currentProblem) return;
     setIsRunning(true);
     try {
-      const runRes = await apiRunPythonCode(currentProblem.id, currentCode);
+      const runRes = await apiRunCode(currentProblem.id, currentCode, currentLanguage);
 
       const testOutput = {
         isSubmission: false,
@@ -213,6 +298,9 @@ export default function Round2Page({ studentSession, onBackHome }) {
         [currentProblem.id]: testOutput
       }));
 
+      if (runRes.totalCount > 0 && runRes.passedCount === runRes.totalCount) {
+        setSolvedStatus((prev) => ({ ...prev, [currentProblem.id]: true }));
+      }
     } catch (err) {
       setTestResults((prev) => ({
         ...prev,
@@ -236,7 +324,7 @@ export default function Round2Page({ studentSession, onBackHome }) {
       setIsSubmitting(true);
       // Auto-save active problem code draft before submitting
       if (currentProblem && codeSubmissions[currentProblem.id]) {
-        await apiSaveDraftCode(currentProblem.id, codeSubmissions[currentProblem.id]).catch(() => {});
+        await apiSaveDraftCode(currentProblem.id, codeSubmissions[currentProblem.id], currentLanguage).catch(() => {});
       }
       await apiSubmitRound2();
       setStatusState('COMPLETED');
@@ -356,8 +444,8 @@ export default function Round2Page({ studentSession, onBackHome }) {
             </p>
             <ul className="space-y-1 list-disc list-inside text-slate-600 font-mono font-medium">
               <li>Duration: 60 Minutes (1 Hour)</li>
-              <li>Challenges: 5 Algorithmic Python Problems</li>
-              <li>Environment: Monaco IDE with sandboxed execution</li>
+              <li>Challenges: 5 Algorithmic Coding Problems</li>
+              <li>Environment: Monaco IDE (Python, JS, Java, C, C++)</li>
               <li>Security monitoring active during coding</li>
             </ul>
           </div>
@@ -383,6 +471,18 @@ export default function Round2Page({ studentSession, onBackHome }) {
             </button>
           </div>
         </div>
+
+        <ExamPreStartModal
+          isOpen={showPreStartModal}
+          roundNumber={2}
+          roundTitle="Round 2: Coding Challenge"
+          durationText="60 Minutes (1 Hour)"
+          onStartConfirmed={() => {
+            setShowPreStartModal(false);
+            handleStartExam(false);
+          }}
+          onCancel={() => setShowPreStartModal(false)}
+        />
       </div>
     );
   }
@@ -448,7 +548,7 @@ export default function Round2Page({ studentSession, onBackHome }) {
       <div className="glass-panel rounded-2xl p-4 mb-4 flex flex-wrap items-center justify-between gap-4 border border-amber-300/80 shadow-sm">
         <div className="flex items-center gap-3">
           <span className="rounded-full bg-amber-100 border border-amber-300 px-3 py-1 font-mono text-xs font-bold text-amber-900">
-            ROUND 2 • PYTHON CODING ENVIRONMENT
+            ROUND 2 • MULTI-LANGUAGE CODING ENVIRONMENT
           </span>
         </div>
 
@@ -482,6 +582,9 @@ export default function Round2Page({ studentSession, onBackHome }) {
           <div className="flex-1">
             <PythonEditor
               code={currentCode}
+              language={currentLanguage}
+              languages={languages}
+              onChangeLanguage={handleChangeLanguage}
               onChangeCode={handleChangeCode}
               onResetCode={handleResetCode}
               onRunCode={handleRunCode}
@@ -491,7 +594,7 @@ export default function Round2Page({ studentSession, onBackHome }) {
             />
           </div>
 
-          <div className="h-[210px] shrink-0">
+          <div className="min-h-[210px] max-h-[260px] overflow-y-auto shrink-0">
             <TestResultsPanel
               testResult={testResults[currentProblemId]}
               publicTestCases={currentProblem?.publicTestCases}
@@ -541,11 +644,11 @@ export default function Round2Page({ studentSession, onBackHome }) {
       <ExamPreStartModal
         isOpen={showPreStartModal}
         roundNumber={2}
-        roundTitle="Round 2: Python Coding Challenge"
+        roundTitle="Round 2: Coding Challenge"
         durationText="60 Minutes (1 Hour)"
         onStartConfirmed={() => {
           setShowPreStartModal(false);
-          handleStartExam();
+          handleStartExam(false);
         }}
         onCancel={() => setShowPreStartModal(false)}
       />

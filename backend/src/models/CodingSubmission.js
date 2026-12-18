@@ -15,6 +15,14 @@ const codingSubmissionSchema = new mongoose.Schema({
     type: String,
     required: true
   },
+  language: {
+    type: String,
+    default: 'python'
+  },
+  codeByLanguage: {
+    type: Object,
+    default: {}
+  },
   testCasesPassed: {
     type: Number,
     default: 0

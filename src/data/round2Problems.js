@@ -32,7 +32,7 @@ Return the indices in ascending order.`,
     ],
     hiddenTestCases: [
       { id: 4, input: "[[-3, 4, 3, 90], 0]", expected: "[0, 2]" },
-      { id: 5, input: "[[1, 5, 8, 10, 13], 18]", expected: "[1, 4]" }
+      { id: 5, input: "[[1, 5, 7, 10, 13], 18]", expected: "[1, 4]" }
     ]
   },
   {

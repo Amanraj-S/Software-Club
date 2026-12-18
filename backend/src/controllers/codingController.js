@@ -1,15 +1,18 @@
 import { CodingSubmission } from '../models/CodingSubmission.js';
 import { ROUND2_PROBLEMS_BACKEND } from '../data/questions/round2ProblemsBackend.js';
-import { executePythonCode } from '../services/pythonExecutionService.js';
-import { calculateCodingQuestionScore } from '../services/scoringService.js';
+import { executeCode, SUPPORTED_LANGUAGE_IDS } from '../services/codeExecutionService.js';
 
 export const runCode = async (req, res) => {
   try {
     const student = req.student;
-    const { questionId, code } = req.body;
+    const { questionId, code, language = 'python' } = req.body;
 
     if (!questionId || code === undefined) {
       return res.status(400).json({ success: false, message: 'Question ID and code are required.' });
+    }
+
+    if (!SUPPORTED_LANGUAGE_IDS.includes(language)) {
+      return res.status(400).json({ success: false, message: `Unsupported language: ${language}` });
     }
 
     if (student.round2Access !== 'GRANTED') {
@@ -22,10 +25,11 @@ export const runCode = async (req, res) => {
     }
 
     // Execute strictly against PUBLIC test cases for execution run
-    const result = await executePythonCode(code, problem, problem.publicTestCases);
+    const result = await executeCode(code, problem, problem.publicTestCases, language);
 
     return res.status(200).json({
       success: true,
+      language,
       testResults: result.testResults, // Only public test case feedback
       passedCount: result.passedCount,
       totalCount: result.totalCount,
@@ -42,7 +46,7 @@ export const runCode = async (req, res) => {
 export const saveDraft = async (req, res) => {
   try {
     const student = req.student;
-    const { questionId, code } = req.body;
+    const { questionId, code, language = 'python' } = req.body;
 
     if (!questionId || code === undefined) {
       return res.status(400).json({ success: false, message: 'Question ID and code are required.' });
@@ -53,6 +57,8 @@ export const saveDraft = async (req, res) => {
       return res.status(404).json({ success: false, message: 'Problem not found.' });
     }
 
+    const lang = SUPPORTED_LANGUAGE_IDS.includes(language) ? language : 'python';
+
     // Save or update submission in MongoDB
     let submission = await CodingSubmission.findOne({
       studentId: student._id,
@@ -61,6 +67,11 @@ export const saveDraft = async (req, res) => {
 
     if (submission) {
       submission.code = code;
+      submission.language = lang;
+      submission.codeByLanguage = {
+        ...(submission.codeByLanguage || {}),
+        [lang]: code
+      };
       submission.submittedAt = new Date();
       await submission.save();
     } else {
@@ -68,6 +79,8 @@ export const saveDraft = async (req, res) => {
         studentId: student._id,
         questionId: Number(questionId),
         code,
+        language: lang,
+        codeByLanguage: { [lang]: code },
         submittedAt: new Date()
       });
     }
@@ -92,6 +105,8 @@ export const getSavedSubmissions = async (req, res) => {
     submissions.forEach(sub => {
       submissionMap[sub.questionId] = {
         code: sub.code,
+        language: sub.language || 'python',
+        codeByLanguage: sub.codeByLanguage || { [sub.language || 'python']: sub.code },
         testCasesPassed: sub.testCasesPassed,
         testCasesTotal: sub.testCasesTotal,
         executionTime: sub.executionTime

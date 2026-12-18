@@ -10,6 +10,8 @@ import { apiGetStudentSession } from './services/api';
 
 export default function App() {
   const [studentSession, setStudentSession] = useState(null);
+  const [postRegisterTarget, setPostRegisterTarget] = useState('ROUND1');
+  const [directRound2Start, setDirectRound2Start] = useState(false);
 
   // Validate navigation access to prevent direct URL manipulation security bypasses
   const validateRouteAccess = useCallback((targetStep, session = studentSession) => {
@@ -140,6 +142,8 @@ export default function App() {
   }, []);
 
   const handleStartChallenge = () => {
+    setPostRegisterTarget('ROUND1');
+    setDirectRound2Start(false);
     const sessionId = localStorage.getItem('dsa_student_session_id');
     if (studentSession && studentSession.name && sessionId) {
       if (
@@ -157,9 +161,26 @@ export default function App() {
     }
   };
 
+  const handleStartRound2 = () => {
+    const sessionId = localStorage.getItem('dsa_student_session_id');
+    if (studentSession && studentSession.name && sessionId) {
+      setDirectRound2Start(true);
+      navigateTo('ROUND2');
+    } else {
+      setPostRegisterTarget('ROUND2');
+      navigateTo('REGISTER');
+    }
+  };
+
   const handleRegisterComplete = (student) => {
     setStudentSession(student);
-    navigateTo('ROUND1');
+    if (postRegisterTarget === 'ROUND2') {
+      setPostRegisterTarget('ROUND1');
+      setDirectRound2Start(true);
+      navigateTo('ROUND2');
+    } else {
+      navigateTo('ROUND1');
+    }
   };
 
   const handleProceedToRound2Access = () => {
@@ -190,12 +211,16 @@ export default function App() {
         {currentStep === 'HOME' && (
           <HomePage
             onStartChallenge={handleStartChallenge}
+            onStartRound2={handleStartRound2}
             onOpenAdmin={() => navigateTo('ADMIN')}
           />
         )}
 
         {currentStep === 'REGISTER' && (
-          <RegistrationPage onStartRound1={handleRegisterComplete} />
+          <RegistrationPage
+            onStartRound1={handleRegisterComplete}
+            targetRound={postRegisterTarget}
+          />
         )}
 
         {currentStep === 'ROUND1' && (
@@ -209,6 +234,8 @@ export default function App() {
         {currentStep === 'ROUND2' && (
           <Round2Page
             studentSession={studentSession}
+            directStart={directRound2Start}
+            onDirectStartHandled={() => setDirectRound2Start(false)}
             onBackHome={() => navigateTo('HOME', false, true)}
           />
         )}
