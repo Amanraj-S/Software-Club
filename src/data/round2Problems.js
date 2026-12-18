@@ -1,151 +1,179 @@
+
 export const ROUND2_PROBLEMS = [
   {
     id: 1,
-    title: "Find Largest Element",
+    title: "Two Sum",
     difficulty: "Easy",
     points: 20,
-    shortDesc: "Find the maximum integer in an array.",
-    description: `Write a Python function \`find_largest(arr)\` that accepts a list of integers and returns the largest element in the array.
+    shortDesc: "Find the indices of two elements whose sum equals the target.",
+    description: `Given an array of integers \`nums\` and an integer \`target\`, write a Python function \`two_sum(nums, target)\` that returns the indices of two numbers whose sum is equal to the target.
 
-You may use standard Python loop iterations or built-in functions as preferred.`,
-    inputFormat: "A list of integers `arr` (1 <= len(arr) <= 10^5).",
-    outputFormat: "Return a single integer representing the largest element in `arr`.",
+You may assume that exactly one valid solution exists, and you cannot use the same element twice.
+
+Return the indices in ascending order.`,
+    inputFormat: "A list of integers `nums` and an integer `target`.",
+    outputFormat: "Return a list containing the two indices in ascending order.",
     constraints: [
-      "1 <= len(arr) <= 10^5",
-      "-10^9 <= arr[i] <= 10^9"
+      "2 <= len(nums) <= 10^4",
+      "-10^9 <= nums[i] <= 10^9",
+      "-10^9 <= target <= 10^9",
+      "Exactly one valid solution exists."
     ],
-    starterCode: `def find_largest(arr):
+    starterCode: `def two_sum(nums, target):
     # Write your Python solution here
     pass
 `,
-    sampleInput: "[3, 7, 2, 9, 5]",
-    sampleOutput: "9",
+    sampleInput: "[[2, 7, 11, 15], 9]",
+    sampleOutput: "[0, 1]",
     publicTestCases: [
-      { id: 1, input: "[3, 7, 2, 9, 5]", expected: "9" },
-      { id: 2, input: "[-10, -5, -2, -20]", expected: "-2" },
-      { id: 3, input: "[42]", expected: "42" }
+      { id: 1, input: "[[2, 7, 11, 15], 9]", expected: "[0, 1]" },
+      { id: 2, input: "[[3, 2, 4], 6]", expected: "[1, 2]" },
+      { id: 3, input: "[[3, 3], 6]", expected: "[0, 1]" }
     ],
     hiddenTestCases: [
-      { id: 4, input: "[100, 200, 50, 400, 300]", expected: "400" },
-      { id: 5, input: "[-1, 0, 1]", expected: "1" }
+      { id: 4, input: "[[-3, 4, 3, 90], 0]", expected: "[0, 2]" },
+      { id: 5, input: "[[1, 5, 8, 10, 13], 18]", expected: "[1, 4]" }
     ]
   },
   {
     id: 2,
-    title: "Second Largest Element",
-    difficulty: "Easy - Medium",
+    title: "Valid Anagram",
+    difficulty: "Easy",
     points: 20,
-    shortDesc: "Find the second distinct largest element in an array of integers.",
-    description: `Given an array of integers \`arr\`, write a Python function \`second_largest(arr)\` to return the second distinct largest element in the array.
+    shortDesc: "Check whether two strings are anagrams of each other.",
+    description: `Given two strings \`s\` and \`t\`, write a Python function \`is_anagram(s, t)\` that returns \`True\` if \`t\` is an anagram of \`s\`, and \`False\` otherwise.
 
-If no second distinct largest element exists (e.g. all elements are equal or length < 2), return \`-1\`.`,
-    inputFormat: "A list of integers `arr`.",
-    outputFormat: "Return the second distinct largest integer, or -1 if it does not exist.",
+An anagram is a word formed by rearranging the letters of another word using all the original characters exactly once.`,
+    inputFormat: "Two strings `s` and `t`.",
+    outputFormat: "Return True or False (boolean).",
     constraints: [
-      "1 <= len(arr) <= 10^5",
-      "-10^9 <= arr[i] <= 10^9"
+      "1 <= len(s), len(t) <= 5 * 10^4",
+      "Both strings contain only lowercase English letters."
     ],
-    starterCode: `def second_largest(arr):
+    starterCode: `def is_anagram(s, t):
     # Write your Python solution here
     pass
 `,
-    sampleInput: "[12, 35, 1, 10, 34, 1]",
-    sampleOutput: "34",
+    sampleInput: "[\"anagram\", \"nagaram\"]",
+    sampleOutput: "True",
     publicTestCases: [
-      { id: 1, input: "[12, 35, 1, 10, 34, 1]", expected: "34" },
-      { id: 2, input: "[10, 10, 10]", expected: "-1" },
-      { id: 3, input: "[5, 2]", expected: "2" }
+      { id: 1, input: "[\"anagram\", \"nagaram\"]", expected: "True" },
+      { id: 2, input: "[\"rat\", \"car\"]", expected: "False" },
+      { id: 3, input: "[\"listen\", \"silent\"]", expected: "True" }
     ],
     hiddenTestCases: [
-      { id: 4, input: "[7, 7, 5, 5, 3]", expected: "5" },
-      { id: 5, input: "[-5, -2, -10, -1]", expected: "-2" }
+      { id: 4, input: "[\"aabb\", \"abbb\"]", expected: "False" },
+      { id: 5, input: "[\"a\", \"a\"]", expected: "True" }
     ]
   },
   {
     id: 3,
-    title: "Element Frequencies Using Dictionary",
-    difficulty: "Medium",
+    title: "Move Zeroes",
+    difficulty: "Easy",
     points: 20,
-    shortDesc: "Compute the frequency count of each element in an array using a Python dictionary.",
-    description: `Write a Python function \`get_frequencies(arr)\` that takes a list of numbers or strings \`arr\` and returns a Python dictionary where each key is an element from \`arr\` and the value is its occurrence count.`,
-    inputFormat: "A list of numbers/strings `arr`.",
-    outputFormat: "Return a dictionary mapping each distinct element to its integer frequency.",
+    shortDesc: "Move all zeroes to the end of an array while maintaining the order of non-zero elements.",
+    description: `Given an array of integers \`nums\`, write a Python function \`move_zeroes(nums)\` that moves all zeroes to the end of the array without changing the relative order of the non-zero elements.
+
+Modify the original array in place and return the modified array.`,
+    inputFormat: "A list of integers `nums`.",
+    outputFormat: "Return the modified array with all zeroes moved to the end.",
     constraints: [
-      "0 <= len(arr) <= 10^5"
+      "1 <= len(nums) <= 10^4",
+      "-2^31 <= nums[i] <= 2^31 - 1",
+      "The relative order of non-zero elements must be maintained."
     ],
-    starterCode: `def get_frequencies(arr):
+    starterCode: `def move_zeroes(nums):
     # Write your Python solution here
     pass
 `,
-    sampleInput: "[\"apple\", \"banana\", \"apple\", \"cherry\", \"banana\", \"apple\"]",
-    sampleOutput: "{\"apple\": 3, \"banana\": 2, \"cherry\": 1}",
+    sampleInput: "[0, 1, 0, 3, 12]",
+    sampleOutput: "[1, 3, 12, 0, 0]",
     publicTestCases: [
-      { id: 1, input: "[\"apple\", \"banana\", \"apple\", \"cherry\", \"banana\", \"apple\"]", expected: "{\"apple\": 3, \"banana\": 2, \"cherry\": 1}" },
-      { id: 2, input: "[1, 2, 2, 3, 3, 3]", expected: "{\"1\": 1, \"2\": 2, \"3\": 3}" },
-      { id: 3, input: "[]", expected: "{}" }
+      { id: 1, input: "[0, 1, 0, 3, 12]", expected: "[1, 3, 12, 0, 0]" },
+      { id: 2, input: "[0]", expected: "[0]" },
+      { id: 3, input: "[1, 2, 3]", expected: "[1, 2, 3]" }
     ],
     hiddenTestCases: [
-      { id: 4, input: "[\"x\", \"y\", \"z\"]", expected: "{\"x\": 1, \"y\": 1, \"z\": 1}" },
-      { id: 5, input: "[5, 5, 5, 5, 5]", expected: "{\"5\": 5}" }
+      { id: 4, input: "[0, 0, 0, 0]", expected: "[0, 0, 0, 0]" },
+      { id: 5, input: "[0, -1, 0, -3, 5, 0]", expected: "[-1, -3, 5, 0, 0, 0]" }
     ]
   },
   {
     id: 4,
-    title: "Palindrome String Verification",
-    difficulty: "Easy",
+    title: "Longest Mountain in Array",
+    difficulty: "Medium",
     points: 20,
-    shortDesc: "Check if a given string reads the same forward and backward.",
-    description: `Write a Python function \`is_palindrome(s)\` that accepts a string \`s\` and returns \`True\` if string \`s\` is a palindrome (reads the same forward and backward), and \`False\` otherwise.`,
-    inputFormat: "A single string `s`.",
-    outputFormat: "Return True or False (boolean).",
+    shortDesc: "Find the length of the longest mountain in an array.",
+    description: `Given an array of integers \`arr\`, write a Python function \`longest_mountain(arr)\` that returns the length of the longest mountain in the array.
+
+A mountain is a contiguous subarray that satisfies the following conditions:
+
+1. It contains at least three elements.
+2. The elements strictly increase until a peak is reached.
+3. After the peak, the elements strictly decrease.
+
+If no valid mountain exists, return \`0\`.
+
+For example, in the array [2, 1, 4, 7, 3, 2, 5], the longest mountain is [1, 4, 7, 3, 2], which has a length of 5.`,
+    inputFormat: "A list of integers `arr`.",
+    outputFormat: "Return an integer representing the length of the longest mountain, or 0 if no mountain exists.",
     constraints: [
-      "1 <= len(s) <= 1000"
+      "1 <= len(arr) <= 10^4",
+      "0 <= arr[i] <= 10^4",
+      "A valid mountain must contain at least three elements."
     ],
-    starterCode: `def is_palindrome(s):
+    starterCode: `def longest_mountain(arr):
     # Write your Python solution here
     pass
 `,
-    sampleInput: "\"mom\"",
-    sampleOutput: "True",
+    sampleInput: "[2, 1, 4, 7, 3, 2, 5]",
+    sampleOutput: "5",
     publicTestCases: [
-      { id: 1, input: "\"mom\"", expected: "True" },
-      { id: 2, input: "\"gnd\"", expected: "False" },
-      { id: 3, input: "\"racecar\"", expected: "True" }
+      { id: 1, input: "[2, 1, 4, 7, 3, 2, 5]", expected: "5" },
+      { id: 2, input: "[2, 2, 2]", expected: "0" },
+      { id: 3, input: "[0, 1, 2, 3, 2, 1, 0]", expected: "7" }
     ],
     hiddenTestCases: [
-      { id: 4, input: "\"noon\"", expected: "True" },
-      { id: 5, input: "\"python\"", expected: "False" }
+      { id: 4, input: "[1, 2, 3, 4, 5]", expected: "0" },
+      { id: 5, input: "[1, 3, 2, 4, 6, 8, 5, 3, 1]", expected: "7" }
     ]
   },
   {
     id: 5,
-    title: "Single Number in Duplicate Array",
-    difficulty: "Medium - Hard",
+    title: "3Sum",
+    difficulty: "Medium",
     points: 20,
-    shortDesc: "Find the single element in an array where every other element appears twice.",
-    description: `Given a non-empty array of integers \`nums\`, every element appears **twice** except for one element which appears **exactly once**.
+    shortDesc: "Find all unique triplets in an array whose sum is equal to zero.",
+    description: `Given an array of integers \`nums\`, write a Python function \`three_sum(nums)\` that returns all unique triplets [nums[i], nums[j], nums[k]] such that:
 
-Find and return that single element.`,
+1. i, j and k are distinct indices.
+2. nums[i] + nums[j] + nums[k] = 0.
+3. The result must not contain duplicate triplets.
+
+Each triplet must be sorted in ascending order, and the final list of triplets must be sorted in lexicographical order.
+
+If no valid triplets exist, return an empty list.`,
     inputFormat: "A list of integers `nums`.",
-    outputFormat: "Return the single integer that appears only once.",
+    outputFormat: "Return a sorted list of unique triplets whose sum is equal to zero.",
     constraints: [
-      "1 <= len(nums) <= 3 * 10^4",
-      "Each element appears twice except for one which appears once."
+      "3 <= len(nums) <= 3000",
+      "-10^5 <= nums[i] <= 10^5",
+      "The result must not contain duplicate triplets."
     ],
-    starterCode: `def single_number(nums):
+    starterCode: `def three_sum(nums):
     # Write your Python solution here
     pass
 `,
-    sampleInput: "[4, 1, 2, 1, 2]",
-    sampleOutput: "4",
+    sampleInput: "[-1, 0, 1, 2, -1, -4]",
+    sampleOutput: "[[-1, -1, 2], [-1, 0, 1]]",
     publicTestCases: [
-      { id: 1, input: "[4, 1, 2, 1, 2]", expected: "4" },
-      { id: 2, input: "[2, 2, 1]", expected: "1" },
-      { id: 3, input: "[1]", expected: "1" }
+      { id: 1, input: "[-1, 0, 1, 2, -1, -4]", expected: "[[-1, -1, 2], [-1, 0, 1]]" },
+      { id: 2, input: "[0, 1, 1]", expected: "[]" },
+      { id: 3, input: "[0, 0, 0]", expected: "[[0, 0, 0]]" }
     ],
     hiddenTestCases: [
-      { id: 4, input: "[-1, -1, -2]", expected: "-2" },
-      { id: 5, input: "[10, 20, 30, 20, 10]", expected: "30" }
+      { id: 4, input: "[-2, 0, 1, 1, 2]", expected: "[[-2, 0, 2], [-2, 1, 1]]" },
+      { id: 5, input: "[-4, -2, -2, 0, 2, 2, 4]", expected: "[[-4, 0, 4], [-4, 2, 2], [-2, -2, 4], [-2, 0, 2]]" }
     ]
   }
 ];
